@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="utf-8" />
+    <!-- Lo zoom resta consentito: il pubblico FITAB e' in larga parte over 55. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Fitab</title>
+    <meta name="description" content="Tornei, risultati in diretta e classifiche della Federazione Italiana Associate Burraco." />
+    <meta name="theme-color" content="#0055A3" />
+    <base href="/" />
+    <link rel="stylesheet" href="_content/Fitab.UI/css/tokens.css" />
+    <link rel="stylesheet" href="_content/Fitab.UI/css/app.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="img/icona-192.png" />
+    <link rel="apple-touch-icon" href="img/icona-192.png" />
+</head>
+
+<body>
+
+    <div id="app">
+        <div class="avvio">
+            <div class="avvio__centro">
+                <img class="avvio__logo" src="_content/Fitab.UI/img/fitab-logo-bianco.png"
+                     alt="FITAB-APS — Federazione Italiana Associate Burraco" />
+                <p class="avvio__motto">FEDERAZIONE ITALIANA ASSOCIATE BURRACO</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        Si è verificato un errore imprevisto.
+        <a href="." class="reload">Ricarica</a>
+        <span class="dismiss">✕</span>
+    </div>
+
+    <script src="_content/Fitab.UI/js/fitab.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="js/avvio.js"></script>
+
+</body>
+
+</html>

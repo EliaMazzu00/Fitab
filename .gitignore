@@ -29,3 +29,9 @@ PROPOSTA-2.0.md
 
 # macOS
 .DS_Store
+
+# Pacchetti di rilascio
+deploy/out/
+
+# Configurazione locale di Claude Code
+.claude/

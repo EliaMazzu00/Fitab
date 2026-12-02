@@ -19,23 +19,23 @@ public sealed class FitabData(IFitabApi api, ICacheStore cache)
 {
     private readonly ConcurrentDictionary<string, Task> _aggiornamentiInCorso = new();
 
-    // Durate di validita'. La classifica nazionale e' lunga di proposito: costa
-    // ~24 secondi a pagina lato server e cambia solo quando
-    // la federazione elabora i tornei.
+    // Durate di validita' della copia locale. Dalla 3.0 i dati arrivano dal nostro
+    // server, che risponde in millisecondi e con un 304 se nulla e' cambiato:
+    // le durate sono piu' brevi di prima, perche' controllare costa pochissimo.
     public static class Durate
     {
-        public static readonly TimeSpan News = TimeSpan.FromMinutes(15);
-        public static readonly TimeSpan Calendario = TimeSpan.FromMinutes(15);
+        public static readonly TimeSpan News = TimeSpan.FromMinutes(5);
+        public static readonly TimeSpan Calendario = TimeSpan.FromMinutes(5);
 
         /// <summary>Calendario esteso all'indietro: il passato non cambia piu'.</summary>
-        public static readonly TimeSpan CalendarioStorico = TimeSpan.FromHours(6);
+        public static readonly TimeSpan CalendarioStorico = TimeSpan.FromHours(1);
 
-        public static readonly TimeSpan Dettaglio = TimeSpan.FromHours(24);
-        public static readonly TimeSpan Circoli = TimeSpan.FromHours(24);
-        public static readonly TimeSpan Arbitri = TimeSpan.FromHours(24);
-        public static readonly TimeSpan ClassificaNazionale = TimeSpan.FromHours(24);
-        public static readonly TimeSpan ClassificaCircolo = TimeSpan.FromHours(1);
-        public static readonly TimeSpan Live = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan Dettaglio = TimeSpan.FromHours(6);
+        public static readonly TimeSpan Circoli = TimeSpan.FromHours(12);
+        public static readonly TimeSpan Arbitri = TimeSpan.FromHours(12);
+        public static readonly TimeSpan ClassificaNazionale = TimeSpan.FromHours(6);
+        public static readonly TimeSpan ClassificaCircolo = TimeSpan.FromMinutes(30);
+        public static readonly TimeSpan Live = TimeSpan.FromSeconds(15);
     }
 
     /// <summary>

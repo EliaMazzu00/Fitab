@@ -1,7 +1,23 @@
 <Solution>
-  <Project Path="Fitab.Api/Fitab.Api.csproj" />
-  <Project Path="Fitab.App/Fitab.App.csproj" />
-  <Project Path="Fitab.Core/Fitab.Core.csproj" />
-  <Project Path="Fitab.Data/Fitab.Data.csproj" />
-  <Project Path="Fitab.Probe/Fitab.Probe.csproj" />
+  <Folder Name="/Condivisi/">
+    <Project Path="Fitab.Core/Fitab.Core.csproj" />
+    <Project Path="Fitab.Contracts/Fitab.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/Server/">
+    <Project Path="Fitab.Sorgente/Fitab.Sorgente.csproj" />
+    <Project Path="Fitab.Server.Dati/Fitab.Server.Dati.csproj" />
+    <Project Path="Fitab.Server.Sync/Fitab.Server.Sync.csproj" />
+    <Project Path="Fitab.Server.Api/Fitab.Server.Api.csproj" />
+    <Project Path="Fitab.Probe/Fitab.Probe.csproj" />
+  </Folder>
+  <Folder Name="/Client/">
+    <Project Path="Fitab.Client/Fitab.Client.csproj" />
+    <Project Path="Fitab.Data/Fitab.Data.csproj" />
+    <Project Path="Fitab.UI/Fitab.UI.csproj" />
+    <Project Path="Fitab.App/Fitab.App.csproj" />
+    <Project Path="Fitab.Web/Fitab.Web.csproj" />
+  </Folder>
+  <Folder Name="/Test/">
+    <Project Path="../tests/Fitab.Tests/Fitab.Tests.csproj" />
+  </Folder>
 </Solution>

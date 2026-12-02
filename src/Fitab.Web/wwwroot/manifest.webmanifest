@@ -1,0 +1,17 @@
+{
+  "name": "Fitab",
+  "short_name": "Fitab",
+  "description": "Tornei, risultati in diretta e classifiche FITAB.",
+  "id": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0055A3",
+  "theme_color": "#0055A3",
+  "lang": "it",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "img/icona-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "img/icona-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "img/icona-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
