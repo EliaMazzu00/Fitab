@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Fitab.Api.Json;
+namespace Fitab.Sorgente.Json;
 
 /// <summary>
 /// Booleani del backend Fitab. Li esprime in almeno tre modi diversi a seconda

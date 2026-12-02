@@ -1,7 +1,7 @@
 using Fitab.Core.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Fitab.Api;
+namespace Fitab.Sorgente;
 
 public static class ServiceCollectionExtensions
 {
@@ -24,6 +24,9 @@ public static class ServiceCollectionExtensions
             // qui teniamo un tetto massimo di sicurezza.
             http.Timeout = options.TimeoutClassifica + TimeSpan.FromSeconds(10);
             http.DefaultRequestHeaders.Add("Accept", "application/json");
+
+            if (!string.IsNullOrWhiteSpace(options.UserAgent))
+                http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
         });
 
         return services;

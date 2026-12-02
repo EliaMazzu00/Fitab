@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 
-namespace Fitab.Api.Dto;
+namespace Fitab.Sorgente.Dto;
 
 // I DTO rispecchiano esattamente il JSON di cms.fitab.it, nomi compresi.
-// Non escono mai da Fitab.Api: vengono mappati sui modelli di dominio in FitabApiClient.
+// Non escono mai da Fitab.Sorgente: vengono mappati sui modelli di dominio in FitabApiClient.
 // I campi di servizio del runtime Instant Developer (do_loaded, do_updated,
 // do_inserted, do_deleted) sono volutamente ignorati.
 

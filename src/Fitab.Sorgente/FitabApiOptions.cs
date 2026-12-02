@@ -1,4 +1,4 @@
-namespace Fitab.Api;
+namespace Fitab.Sorgente;
 
 public sealed class FitabApiOptions
 {
@@ -19,4 +19,10 @@ public sealed class FitabApiOptions
 
     /// <summary>Timeout piu' generoso per la classifica generale, che e' pesante.</summary>
     public TimeSpan TimeoutClassifica { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// User-Agent delle richieste. Il server ponte si presenta con un nome
+    /// riconoscibile: se a FITAB qualcosa non va, sanno chi contattare.
+    /// </summary>
+    public string? UserAgent { get; set; }
 }

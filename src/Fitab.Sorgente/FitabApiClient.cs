@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
-using Fitab.Api.Dto;
-using Fitab.Api.Json;
+using Fitab.Sorgente.Dto;
+using Fitab.Sorgente.Json;
 using Fitab.Core;
 using Fitab.Core.Abstractions;
 using Fitab.Core.Models;
 
-namespace Fitab.Api;
+namespace Fitab.Sorgente;
 
 /// <summary>
 /// Client dei web service FITAB.
