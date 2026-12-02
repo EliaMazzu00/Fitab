@@ -1,7 +1,17 @@
-# Fitab 2.0 — soluzione
+# Fitab 3 — soluzione
 
-App dimostrativa per FITAB-APS. .NET MAUI Blazor, componenti Blazor propri
-(nessuna libreria UI), dati dai web service `cms.fitab.it`.
+App per FITAB-APS: .NET MAUI Blazor per Android/iOS e Blazor WebAssembly per il
+browser. Sono la stessa interfaccia, con componenti Blazor propri (nessuna
+libreria UI).
+
+Dalla 3.0 **nessun client parla con `cms.fitab.it`**. Tutto passa dal nostro
+server ponte:
+- un worker scarica i dati da FITAB e li tiene in SQL Server;
+- un'API REST li serve agli utenti, gestisce l'accesso e avvisa il live in tempo
+  reale.
+
+Progetto e motivazioni: [docs/ARCHITETTURA-SERVER.md](docs/ARCHITETTURA-SERVER.md).
+Installazione sui server: [docs/RILASCIO.md](docs/RILASCIO.md).
 
 Le note di reverse engineering sul backend e sull'app esistente — che non sono
 nostre e riguardano un servizio di terzi — sono tenute fuori dal repository.
@@ -11,20 +21,58 @@ Per installare la demo: [INSTALLAZIONE.md](INSTALLAZIONE.md).
 ## Progetti
 
 ```
-Fitab.Core    modelli di dominio, IFitabApi, utilità testo
-Fitab.Api     client HTTP su cms.fitab.it (anti-corruption layer)
-Fitab.Data    cache-first su file + politiche di aggiornamento
-Fitab.App     MAUI Blazor: componenti, pagine, servizi di piattaforma
-Fitab.Probe   sonda di contratto contro il backend reale
+Condivisi
+  Fitab.Core          modelli di dominio, IFitabApi, calcoli live, utilità testo
+  Fitab.Contracts     DTO della nostra API (sessione, profilo, percorsi)
+Server
+  Fitab.Sorgente      client HTTP su cms.fitab.it (anti-corruption layer), solo server
+  Fitab.Server.Dati   EF Core (FitabDb), archivio documenti, accesso a FITAB, cifratura
+  Fitab.Server.Sync   worker di sincronizzazione (servizio Windows FitabSync)
+  Fitab.Server.Api    API REST + hub SignalR (IIS, fitab.api.mazzuchelli.it)
+  Fitab.Probe         sonda di contratto contro il backend reale
+Client
+  Fitab.Client        IFitabApi sopra la NOSTRA API, sessione a token, avvisi live
+  Fitab.Data          cache-first locale + politiche di aggiornamento
+  Fitab.UI            pagine, componenti, CSS: condivisi da app e web
+  Fitab.App           host MAUI (Android, iOS, Windows)
+  Fitab.Web           host Blazor WebAssembly + PWA (fitab.mazzuchelli.it)
+tests/Fitab.Tests     xUnit
 ```
 
-La dipendenza va in una sola direzione: `App → Data → Api → Core`.
-Nessun progetto oltre `Fitab.Api` conosce la forma degli endpoint: se il backend
-cambia — o viene rifatto — si riscrive quel progetto e basta.
+Nessun progetto client referenzia `Fitab.Sorgente`: un client non può chiamare
+FITAB nemmeno per errore. Se il backend FITAB cambia, si riscrive `Fitab.Sorgente`
+e basta.
 
 ## Comandi
 
-Sviluppo su Windows (iterazione rapida sulla UI):
+Server in locale (serve un'istanza LocalDB; la chiave dei token in variabile
+d'ambiente, mai su file):
+
+```powershell
+$env:Token__Chiave = [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
+dotnet run --project src/Fitab.Server.Api --launch-profile https   # https://localhost:7181
+dotnet run --project src/Fitab.Server.Sync
+```
+
+Sito web in locale (punta all'API su localhost:7181):
+
+```powershell
+dotnet run --project src/Fitab.Web --launch-profile https          # https://localhost:7180
+```
+
+Test:
+
+```powershell
+dotnet test tests/Fitab.Tests
+```
+
+Pacchetto di rilascio per srv-db e srv-web:
+
+```powershell
+.\deploy\Pubblica.ps1
+```
+
+Sviluppo dell'app su Windows (in Debug punta all'API locale):
 
 ```bash
 dotnet run --project src/Fitab.App -f net10.0-windows10.0.19041.0
@@ -60,8 +108,9 @@ dotnet run --project src/Fitab.Probe
   overlays` quando il percorso supera i 260 caratteri. Se succede: `rm -rf
   src/Fitab.App/obj` e ricompilare; la soluzione definitiva è spostare il
   progetto in un percorso corto e senza spazi (es. `C:\dev\Fitab`).
-- **Notifiche push**: fuori scope. Dipendono dal progetto Firebase dell'app
-  attuale, che non è nostro.
+- **Notifiche push**: fase 2. La base c'e' gia' (la tabella `fitab.Evento`
+  registra ogni cambiamento); serve un progetto Firebase nostro, non quello
+  dell'app attuale.
 
 ## Marchi e grafica
 
@@ -117,11 +166,19 @@ Nessuna regola usa piu' i colori grezzi: cambiare tinta significa toccare
 
 ### Accesso persistente
 
-Tessera e codice fiscale restano nell'archivio cifrato del sistema (Keystore su
-Android, Portachiavi su iOS) e vengono ripristinati all'avvio, prima che il
-router disegni qualsiasi schermata. I web service FITAB non rilasciano un token:
-ogni chiamata personale richiede di nuovo le credenziali, quindi conservarle non
-e' una comodita' ma un requisito.
+Dalla 3.0 tessera e codice fiscale si inviano **una volta sola**, al nostro
+server, che li verifica con FITAB e apre una sessione:
+- un token d'accesso di 15 minuti, solo in memoria;
+- un token di rinnovo che cambia a ogni uso. Nell'app sta nell'archivio cifrato
+  del sistema (Keystore/Portachiavi), sul web in un cookie HttpOnly.
+
+Il codice fiscale non resta sul dispositivo. Il server lo conserva, cifrato, solo
+se l'utente spunta il consenso, e servono per i punteggi e per il confronto con
+l'anno precedente. Il consenso si revoca dal profilo, e da li' si puo' eliminare
+anche l'account.
+
+Chi aveva fatto l'accesso con la 2.x viene migrato in automatico al primo avvio,
+senza consenso, e le vecchie credenziali vengono cancellate dal telefono.
 
 Attenzione: **disinstallare l'app cancella l'archivio**. Aggiornare con
 `adb install -r` lo preserva, disinstallare e reinstallare no. Se durante i test
@@ -180,22 +237,17 @@ e, quando non c'è niente, lo dice invece di lasciar cercare. Nelle liste — pa
 Tornei e scheda del circolo — i tornei con qualcosa da vedere portano la pastiglia
 *Risultati*.
 
-### Precaricamento delle classifiche
+### Classifiche: niente piu' precaricamento sul telefono
 
-All'avvio parte `Precaricamento`, che scarica in background, **una richiesta alla
-volta e con due secondi di pausa**:
+Fino alla 2.x l'app scaricava in background le prime pagine della nazionale e le
+classifiche dei circoli, perche' una pagina costava ~24 secondi a FITAB.
 
-1. la classifica del circolo del tesserato, se autenticato;
-2. le prime 4 pagine della nazionale (i primi 200);
-3. le classifiche di tutti i circoli affiliati (~77, meno di un secondo l'una).
+Dalla 3.0 lo fa il worker sul server:
+- la nazionale completa (~120 pagine) ogni notte;
+- i circoli ogni ora.
 
-Salta tutto cio' che e' gia' in cache e ancora valido, quindi dal secondo avvio
-della giornata non fa traffico. Occupa circa 600 KB.
-
-Perche' non l'intera nazionale: sono oltre 6.000 tesserati, cioe' ~120 pagine da
-24 secondi — quasi un'ora di richieste. Le pagine oltre le prime restano su
-richiesta, e per la domanda che l'utente si pone davvero ("a che punto sono?")
-c'e' l'endpoint dedicato, immediato.
+L'app riceve qualsiasi pagina in pochi millisecondi, e `Precaricamento` non
+esiste piu'.
 
 ## Cose da sapere sul backend
 
