@@ -41,11 +41,20 @@ param(
     [string]$DominioWeb = 'fitab.mazzuchelli.it',
     [string]$Cartella = 'C:\Fitab',
     [string]$CartellaDati = 'C:\FitabDati',
-    [string]$Database = 'FitabDb'
+    [string]$Database = 'FitabDb',
+    # File JSON scritto da Installa-Database.ps1 -FileCredenziali, al posto di -PasswordApi/-PasswordSync.
+    [string]$FileCredenziali
 )
 
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
+
+if ($FileCredenziali) {
+    $letto = Get-Content $FileCredenziali -Raw | ConvertFrom-Json
+    if ($letto.fitab_api) { $PasswordApi = ConvertTo-SecureString $letto.fitab_api -AsPlainText -Force }
+    if ($letto.fitab_sync) { $PasswordSync = ConvertTo-SecureString $letto.fitab_sync -AsPlainText -Force }
+    Remove-Variable letto
+}
 
 # --- 0. Prerequisiti --------------------------------------------------------------
 
@@ -158,6 +167,13 @@ Set-Sito 'fitab-api' $dirApi $poolApi $DominioApi $CertificatoApi
 Set-Sito 'fitab-web' $dirWeb $poolWeb $DominioWeb $CertificatoWeb
 Set-ItemProperty 'IIS:\Sites\fitab-api' applicationDefaults.preloadEnabled $true
 
+# I file statici si leggono con l'identita' del pool, non con IUSR: la cartella e'
+# leggibile solo da quella (altrimenti IIS risponde 401.3).
+foreach ($sito in 'fitab-api', 'fitab-web') {
+    Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $sito `
+        -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name userName -Value ''
+}
+
 # Log IIS dell'API senza query string: SignalR vi passa il token d'accesso.
 Set-ItemProperty 'IIS:\Sites\fitab-api' logFile.logExtFileFlags `
     'Date,Time,ClientIP,Method,UriStem,HttpStatus,Win32Status,TimeTaken,ServerPort,UserAgent,HttpSubStatus'
@@ -202,7 +218,7 @@ function ConvertFrom-Segreto([securestring]$s) {
 }
 function New-Casuale([int]$byte) {
     $b = [byte[]]::new($byte)
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($b)
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
     [Convert]::ToBase64String($b)
 }
 function Write-Config {

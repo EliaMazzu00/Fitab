@@ -30,6 +30,23 @@ if ($Registra) {
     $argomenti = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Istanza `"$Istanza`" -Database `"$Database`" -Cartella `"$Cartella`" -Giorni $Giorni"
     if ($CopiaIn) { $argomenti += " -CopiaIn `"$CopiaIn`"" }
 
+    # L'attivita' gira come SYSTEM, che su SQL Server non e' sysadmin: gli servono solo
+    # il backup di questo database e CREATE ANY DATABASE, richiesto da RESTORE VERIFYONLY.
+    $grant = @"
+IF SUSER_ID(N'NT AUTHORITY\SYSTEM') IS NULL CREATE LOGIN [NT AUTHORITY\SYSTEM] FROM WINDOWS;
+GRANT CREATE ANY DATABASE TO [NT AUTHORITY\SYSTEM];
+USE [$Database];
+IF USER_ID(N'NT AUTHORITY\SYSTEM') IS NULL CREATE USER [NT AUTHORITY\SYSTEM] FOR LOGIN [NT AUTHORITY\SYSTEM];
+ALTER ROLE db_backupoperator ADD MEMBER [NT AUTHORITY\SYSTEM];
+"@
+    $fileGrant = Join-Path $env:TEMP 'fitab-backup-permessi.sql'
+    Set-Content -Path $fileGrant -Value $grant -Encoding utf8
+    try {
+        & sqlcmd -S $Istanza -E -b -C -i $fileGrant
+        if ($LASTEXITCODE -ne 0) { throw 'Non riesco a dare a SYSTEM i permessi di backup.' }
+    }
+    finally { Remove-Item $fileGrant -ErrorAction SilentlyContinue }
+
     $azione = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argomenti
     $quando = New-ScheduledTaskTrigger -Daily -At '03:30'
     Register-ScheduledTask -TaskName 'Fitab - backup database' -Action $azione -Trigger $quando `

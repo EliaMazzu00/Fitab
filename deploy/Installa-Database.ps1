@@ -22,6 +22,11 @@
 .PARAMETER RigeneraPassword
     Reimposta le password dei login esistenti (andranno aggiornate su srv-web).
 
+.PARAMETER FileCredenziali
+    Invece di stampare le password, le scrive in questo file (leggibile solo da
+    amministratori). Installa-Server.ps1 lo legge con lo stesso parametro: va
+    cancellato subito dopo.
+
 .EXAMPLE
     .\Installa-Database.ps1 -Istanza 'srv-db\SQLEXPRESS'
 #>
@@ -29,7 +34,8 @@
 param(
     [Parameter(Mandatory)][string]$Istanza,
     [string]$Database = 'FitabDb',
-    [switch]$RigeneraPassword
+    [switch]$RigeneraPassword,
+    [string]$FileCredenziali
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,7 +61,7 @@ function New-Password {
     # stringhe di connessione (niente ; ' " =).
     $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%*+-_.'.ToCharArray()
     $bytes = [byte[]]::new(32)
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     -join ($bytes | ForEach-Object { $alfabeto[$_ % $alfabeto.Length] })
 }
 
@@ -89,7 +95,7 @@ foreach ($login in 'fitab_api', 'fitab_sync') {
 
 # Permessi: nessuno dei due e' db_owner, nessuno puo' cambiare lo schema.
 $permessi = @"
--- API: legge i dati FITAB, scrive solo cio' che legge "di passaggio" e i propri utenti.
+-- API: legge i dati FITAB, scrive solo cio' che legge di passaggio e i propri utenti.
 GRANT SELECT ON SCHEMA::fitab TO [fitab_api];
 GRANT INSERT, UPDATE ON fitab.Documento TO [fitab_api];
 GRANT INSERT ON fitab.Evento TO [fitab_api];
@@ -105,12 +111,21 @@ GRANT SELECT, DELETE ON app.TentativoAccesso TO [fitab_sync];
 
 -- sp_getapplock (istanza unica del worker) non richiede permessi aggiuntivi.
 "@
-Invoke-Sql -Db $Database $permessi | Out-Null
+# Da file: PowerShell 5.1 spezza gli argomenti multi-riga passati a sqlcmd.
+$filePermessi = Join-Path $env:TEMP 'fitab-permessi.sql'
+Set-Content -Path $filePermessi -Value $permessi -Encoding utf8
+try { Invoke-Sql -Db $Database -File $filePermessi | Out-Null }
+finally { Remove-Item $filePermessi -ErrorAction SilentlyContinue }
 
 Write-Host ''
 Write-Host 'Database pronto.' -ForegroundColor Green
 
-if ($credenziali.Count -gt 0) {
+if ($credenziali.Count -gt 0 -and $FileCredenziali) {
+    $credenziali | ConvertTo-Json | Set-Content -Path $FileCredenziali -Encoding utf8
+    icacls $FileCredenziali /inheritance:r /grant:r 'BUILTIN\Administrators:F' 'NT AUTHORITY\SYSTEM:F' | Out-Null
+    Write-Host "Password scritte in $FileCredenziali (solo amministratori). Cancellalo dopo l'uso." -ForegroundColor Yellow
+}
+elseif ($credenziali.Count -gt 0) {
     Write-Host ''
     Write-Host 'PASSWORD DEI LOGIN (mostrate solo ora: copiale nel gestore password):' -ForegroundColor Yellow
     foreach ($k in $credenziali.Keys) { Write-Host "  $k : $($credenziali[$k])" }
