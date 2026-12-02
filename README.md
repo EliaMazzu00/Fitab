@@ -28,7 +28,7 @@ Server
   Fitab.Sorgente      client HTTP su cms.fitab.it (anti-corruption layer), solo server
   Fitab.Server.Dati   EF Core (FitabDb), archivio documenti, accesso a FITAB, cifratura
   Fitab.Server.Sync   worker di sincronizzazione (servizio Windows FitabSync)
-  Fitab.Server.Api    API REST + hub SignalR (IIS, fitab.api.mazzuchelli.it)
+  Fitab.Server.Api    API REST + hub SignalR (IIS, fitab-api.mazzuchelli.it)
   Fitab.Probe         sonda di contratto contro il backend reale
 Client
   Fitab.Client        IFitabApi sopra la NOSTRA API, sessione a token, avvisi live

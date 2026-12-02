@@ -18,7 +18,7 @@ Add*. Cloudflare crea da solo il record DNS (tipo "Tunnel", nuvola arancione).
 | Hostname | Service | Additional settings → TLS |
 |---|---|---|
 | `fitab.mazzuchelli.it` | `https://localhost:443` | Origin Server Name = `fitab.mazzuchelli.it` |
-| `fitab.api.mazzuchelli.it` | `https://localhost:443` | Origin Server Name = `fitab.api.mazzuchelli.it` |
+| `fitab-api.mazzuchelli.it` | `https://localhost:443` | Origin Server Name = `fitab-api.mazzuchelli.it` |
 
 In *Additional settings → HTTP Settings* imposta **HTTP Host Header** uguale
 all'hostname. IIS sceglie il sito in base al nome, e i binding usano SNI.
@@ -26,14 +26,10 @@ all'hostname. IIS sceglie il sito in base al nome, e i binding usano SNI.
 Il tunnel trasporta anche i WebSocket del live, senza bisogno di altre
 impostazioni.
 
-> **Attenzione al secondo livello.** Il certificato gratuito di Cloudflare
-> (Universal SSL) copre `mazzuchelli.it` e `*.mazzuchelli.it`, non
-> `fitab.api.mazzuchelli.it`, e vale anche con il tunnel. Le strade possibili sono
-> due:
-> - rinominare l'API in **`fitab-api.mazzuchelli.it`**, che il certificato
->   gratuito copre (bisogna cambiare il dominio in app, sito e configurazione);
-> - **Advanced Certificate Manager** di Cloudflare (a pagamento), che aggiunge il
->   nome `fitab.api.mazzuchelli.it`.
+> **Perché `fitab-api` e non `fitab.api`.** Il certificato gratuito di
+> Cloudflare (Universal SSL) copre `*.mazzuchelli.it`, cioè un livello solo.
+> `fitab.api.mazzuchelli.it` richiederebbe Advanced Certificate Manager, che è a
+> pagamento.
 
 Impostazioni della zona:
 - *SSL/TLS → Edge Certificates*: **Always Use HTTPS** attivo, **Minimum TLS 1.2**;
@@ -141,7 +137,7 @@ Con `-CopiaIn \\nas\backup\fitab` lo copia anche fuori dalla VM.
 ## 5. Verifiche dopo il rilascio
 
 ```powershell
-curl.exe -s https://fitab.api.mazzuchelli.it/api/v1/stato
+curl.exe -s https://fitab-api.mazzuchelli.it/api/v1/stato
 ```
 
 Al primo avvio il worker impiega circa un minuto per news, calendario, circoli e

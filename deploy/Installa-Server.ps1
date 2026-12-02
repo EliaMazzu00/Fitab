@@ -37,7 +37,7 @@ param(
     [securestring]$PasswordSync,
     [string]$CertificatoApi,
     [string]$CertificatoWeb,
-    [string]$DominioApi = 'fitab.api.mazzuchelli.it',
+    [string]$DominioApi = 'fitab-api.mazzuchelli.it',
     [string]$DominioWeb = 'fitab.mazzuchelli.it',
     [string]$Cartella = 'C:\Fitab',
     [string]$CartellaDati = 'C:\FitabDati',

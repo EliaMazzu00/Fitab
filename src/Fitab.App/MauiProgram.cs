@@ -12,7 +12,7 @@ public static class MauiProgram
 	/// Indirizzo della nostra API. Dalla 3.0 l'app non parla piu' con cms.fitab.it:
 	/// tutto passa dal server ponte, che tiene i dati pronti e protegge le credenziali.
 	/// </summary>
-	private const string IndirizzoApi = "https://fitab.api.mazzuchelli.it/";
+	private const string IndirizzoApi = "https://fitab-api.mazzuchelli.it/";
 
 	public static MauiApp CreateMauiApp()
 	{

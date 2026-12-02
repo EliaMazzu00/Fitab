@@ -4,8 +4,8 @@ namespace Fitab.Client;
 
 public sealed class OpzioniClient
 {
-    /// <summary>Indirizzo della nostra API, es. https://fitab.api.mazzuchelli.it/.</summary>
-    public Uri BaseApi { get; set; } = new("https://fitab.api.mazzuchelli.it/");
+    /// <summary>Indirizzo della nostra API, es. https://fitab-api.mazzuchelli.it/.</summary>
+    public Uri BaseApi { get; set; } = new("https://fitab-api.mazzuchelli.it/");
 
     /// <summary>
     /// "app" o "web": sul web il token di rinnovo vive in un cookie HttpOnly che il

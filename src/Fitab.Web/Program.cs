@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<Routes>("#app");
 
-var indirizzoApi = builder.Configuration["Api"] ?? "https://fitab.api.mazzuchelli.it/";
+var indirizzoApi = builder.Configuration["Api"] ?? "https://fitab-api.mazzuchelli.it/";
 
 builder.Services.AddFitabClient(o =>
 {

@@ -6,7 +6,7 @@ public sealed class OpzioniToken
     /// <summary>Chiave HMAC in Base64, almeno 32 byte (variabile Token__Chiave).</summary>
     public string Chiave { get; set; } = "";
 
-    public string Emittente { get; set; } = "https://fitab.api.mazzuchelli.it";
+    public string Emittente { get; set; } = "https://fitab-api.mazzuchelli.it";
     public string Destinatario { get; set; } = "fitab";
 
     public TimeSpan DurataAccesso { get; set; } = TimeSpan.FromMinutes(15);

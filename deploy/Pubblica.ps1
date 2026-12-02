@@ -5,7 +5,7 @@
 .DESCRIPTION
     Da lanciare sul PC di sviluppo, dalla radice del repository. Produce
     deploy\out\Fitab-<data>\ con:
-      api\        ASP.NET Core per IIS (fitab.api.mazzuchelli.it)
+      api\        ASP.NET Core per IIS (fitab-api.mazzuchelli.it)
       web\        file statici del WebAssembly (fitab.mazzuchelli.it)
       sync\       servizio Windows di sincronizzazione
       database.sql  migrazioni EF in forma idempotente (si puo' rilanciare)

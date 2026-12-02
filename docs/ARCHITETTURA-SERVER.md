@@ -51,7 +51,7 @@ Il nuovo modello mette **un solo ponte** fra FITAB e gli utenti:
                  │      ▼                                        │      ┌─────────┐
                  │  srv-db: FitabDb (SQL Express) ◄── legge ──┐  │      │ App     │
                  │                                            │  │◄────►│ MAUI    │
-                 │ Fitab.Server.Api   fitab.api.mazzuchelli.it ┘  │ HTTPS├─────────┤
+                 │ Fitab.Server.Api   fitab-api.mazzuchelli.it ┘  │ HTTPS├─────────┤
                  │ Fitab.Web (WASM)   fitab.mazzuchelli.it        │◄────►│ Browser │
                  └──────────────────────────────────────────────┘      └─────────┘
 ```
@@ -67,7 +67,7 @@ Il nuovo modello mette **un solo ponte** fra FITAB e gli utenti:
 | Tema | Decisione |
 |---|---|
 | Server | `srv-web` e `srv-db`, VM su `srv-main`, raggiungibili dalla rete di Vicenza |
-| Domini | API `fitab.api.mazzuchelli.it`, web `fitab.mazzuchelli.it` |
+| Domini | API `fitab-api.mazzuchelli.it`, web `fitab.mazzuchelli.it` |
 | Hosting | IIS per API e web; servizio Windows per il worker |
 | Codice fiscale | Conservato **cifrato**, solo con **consenso esplicito** |
 
@@ -82,19 +82,18 @@ Il rilascio si fa da Vicenza, con gli script dello step 7.
 - Windows Server con IIS: ruoli *WebSockets* (serve a SignalR) e *URL Rewrite*.
 - **.NET 10 Hosting Bundle** (runtime ASP.NET Core + modulo IIS).
 - Due siti IIS:
-  - `fitab-api` → `fitab.api.mazzuchelli.it`, pool *No Managed Code*, identità
+  - `fitab-api` → `fitab-api.mazzuchelli.it`, pool *No Managed Code*, identità
     `ApplicationPoolIdentity`;
   - `fitab-web` → `fitab.mazzuchelli.it`, sito statico (WASM), stesso tipo di pool.
 - Servizio Windows `FitabSync` con un account dedicato a privilegi minimi
   (account virtuale `NT SERVICE\FitabSync` o gMSA se c'è un dominio).
 
 ### Certificati e rete
-- **Due nomi, attenzione al certificato**: un wildcard `*.mazzuchelli.it` copre
-  `fitab.mazzuchelli.it` ma **non** `fitab.api.mazzuchelli.it` (due livelli).
-  Serve un certificato con entrambi i nomi (SAN) o due certificati. Proposta:
-  Let's Encrypt con win-acme, rinnovo automatico.
-- DNS pubblico dei due nomi verso l'IP pubblico di Vicenza; NAT/port forwarding
-  della **sola 443** verso srv-web. La 80 solo se serve alla validazione ACME.
+- **Un livello solo**: l'API è `fitab-api` e non `fitab.api`, perché il
+  certificato gratuito di Cloudflare copre `*.mazzuchelli.it` e nient'altro.
+- **Cloudflare Tunnel** `srv-web`: i due nomi sono "published application" del
+  tunnel verso `https://localhost:443`. Non servono record A né porte aperte,
+  e l'IP di Vicenza non compare.
 - **srv-db non è esposto**: firewall della 1433 aperto solo da srv-web.
 
 ### srv-db
@@ -325,7 +324,7 @@ sulla tessera della sessione.
    già ruotato revoca l'intera famiglia (rileva i furti).
 4. Dove vive il token di rinnovo:
    - **Web**: cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`.
-     `fitab.mazzuchelli.it` e `fitab.api.mazzuchelli.it` sono lo stesso *sito*,
+     `fitab.mazzuchelli.it` e `fitab-api.mazzuchelli.it` sono lo stesso *sito*,
      quindi il cookie funziona e non è leggibile da JavaScript. Il token d'accesso
      resta solo in memoria.
    - **App**: SecureStorage (Keystore/Portachiavi).
