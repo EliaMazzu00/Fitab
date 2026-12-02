@@ -243,10 +243,14 @@ public sealed class PollingGenerale(FitabData dati) : PollingPrudente
     }
 
     /// <summary>Turni del girone seguito, nell'ordine in cui sono stati giocati.</summary>
-    private List<LiveTurno> Sequenza(IEnumerable<LiveTurno> turni) =>
-        turni.Where(t => string.IsNullOrEmpty(_girone) || t.Girone == _girone)
-             .InOrdineDiGioco()
-             .ToList();
+    private List<LiveTurno> Sequenza(IEnumerable<LiveTurno> turni)
+    {
+        var giocati = turni.InOrdineDiGioco().ToList();
+        // Mai mescolare i gironi: il "turno precedente" sarebbe lo stesso turno di un
+        // altro girone, e la classifica una che non esiste.
+        var girone = giocati.GironeDaMostrare(_girone);
+        return giocati.Where(t => t.Girone == girone).ToList();
+    }
 
     /// <summary>
     /// Marca la richiesta come osservata. Le classifiche partono prima di sapere

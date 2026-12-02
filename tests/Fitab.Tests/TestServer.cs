@@ -158,3 +158,44 @@ public class PianificazioneTest
     public void TurnoSaltatoParteSubito() =>
         Assert.True(Lavoro().ProssimoAvvio(Roma(1, 2, 5), Roma(2, 10)) <= Roma(2, 10));
 }
+
+public class GironiTest
+{
+    // Struttura del regionale di Milazzo (29/11/2026): cinque turni tutti insieme
+    // nel girone A, poi dal 6° il campo si divide in A, B e C.
+    private static List<Fitab.Core.Models.LiveTurno> Milazzo(string? sonoQuiGirone = null)
+    {
+        var turni = new List<Fitab.Core.Models.LiveTurno>();
+        for (var n = 1; n <= 7; n++)
+        {
+            var gironi = n <= 5 ? new[] { "A" } : new[] { "A", "B", "C" };
+            foreach (var g in gironi)
+                turni.Add(new Fitab.Core.Models.LiveTurno
+                {
+                    IdTurno = $"B00{n}{g}",
+                    Codice = $"0{n}-D",
+                    Descrizione = $"0{n}° Danese - girone {g}",
+                    Girone = g,
+                    Tipo = Fitab.Core.Models.TipoTurno.Danese,
+                    SonoQui = g == sonoQuiGirone && n >= 6
+                });
+        }
+        return turni;
+    }
+
+    [Fact]
+    public void SenzaSceltaNonMescolaIGironi() =>
+        Assert.Equal("A", Fitab.Core.Models.LiveTurnoExtensions.GironeDaMostrare(Milazzo(), ""));
+
+    [Fact]
+    public void SenzaSceltaMostraIlGironeDelTesserato() =>
+        Assert.Equal("B", Fitab.Core.Models.LiveTurnoExtensions.GironeDaMostrare(Milazzo("B"), ""));
+
+    [Fact]
+    public void LaSceltaDellUtenteVince() =>
+        Assert.Equal("C", Fitab.Core.Models.LiveTurnoExtensions.GironeDaMostrare(Milazzo("B"), "C"));
+
+    [Fact]
+    public void UnGironeInesistenteNonVieneUsato() =>
+        Assert.Equal("A", Fitab.Core.Models.LiveTurnoExtensions.GironeDaMostrare(Milazzo(), "Z"));
+}

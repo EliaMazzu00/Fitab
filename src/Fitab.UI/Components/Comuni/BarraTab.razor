@@ -1,25 +1,66 @@
-@* Navigazione principale: quattro tab, etichetta sempre visibile sotto l'icona.
-   Sostituisce i 5 tab + menu laterale dell'app attuale, dove le funzioni erano
-   divise fra due sistemi di navigazione diversi. *@
+@implements IDisposable
+@inject SessioneUtente Utente
+
+@* Navigazione principale: cinque voci, etichetta sempre visibile sotto l'icona.
+   Il profilo era raggiungibile solo dall'omino in alto nella home, cioe' da una
+   sola schermata e senza scritte: sembrava un menu nascosto. Ora e' una voce
+   come le altre, e quando si e' fatto l'accesso porta le iniziali. *@
 
 <nav class="barra-tab">
     <NavLink class="barra-tab__voce" ActiveClass="attiva" href="" Match="NavLinkMatch.All">
-        <Icona Nome="casa" Dimensione="26" />
+        <Icona Nome="casa" Dimensione="24" />
         <span>Oggi</span>
     </NavLink>
 
     <NavLink class="barra-tab__voce" ActiveClass="attiva" href="tornei">
-        <Icona Nome="calendario" Dimensione="26" />
+        <Icona Nome="calendario" Dimensione="24" />
         <span>Tornei</span>
     </NavLink>
 
     <NavLink class="barra-tab__voce" ActiveClass="attiva" href="live">
-        <Icona Nome="diretta" Dimensione="26" />
+        <Icona Nome="diretta" Dimensione="24" />
         <span>Live</span>
     </NavLink>
 
     <NavLink class="barra-tab__voce" ActiveClass="attiva" href="classifiche">
-        <Icona Nome="medaglia" Dimensione="26" />
+        <Icona Nome="medaglia" Dimensione="24" />
         <span>Classifiche</span>
     </NavLink>
+
+    <NavLink class="barra-tab__voce" ActiveClass="attiva" href="profilo">
+        @if (Iniziali is { } iniziali)
+        {
+            <span class="barra-tab__avatar" aria-hidden="true">@iniziali</span>
+            <span>Profilo</span>
+        }
+        else
+        {
+            <Icona Nome="persona" Dimensione="24" />
+            <span>Accedi</span>
+        }
+    </NavLink>
 </nav>
+
+@code {
+    private string? Iniziali
+    {
+        get
+        {
+            if (!Utente.Autenticato) return null;
+            var parti = (Utente.Attuale?.Nominativo ?? "")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parti.Length switch
+            {
+                0 => "IO",
+                1 => parti[0][..1].ToUpperInvariant(),
+                _ => $"{parti[0][0]}{parti[1][0]}".ToUpperInvariant()
+            };
+        }
+    }
+
+    protected override void OnInitialized() => Utente.Cambiata += SuCambio;
+
+    private void SuCambio() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Utente.Cambiata -= SuCambio;
+}

@@ -38,6 +38,7 @@ builder.Services.Configure<OpzioniAccesso>(builder.Configuration.GetSection("Acc
 builder.Services.Configure<OpzioniRete>(builder.Configuration.GetSection("Rete"));
 builder.Services.AddSingleton<ServizioToken>();
 builder.Services.AddSingleton<ServizioSessioni>();
+builder.Services.AddSingleton<RicercaMiaSerata>();
 
 var opzioniToken = builder.Configuration.GetSection("Token").Get<OpzioniToken>() ?? new OpzioniToken();
 var opzioniWeb = builder.Configuration.GetSection("Web").Get<OpzioniWeb>() ?? new OpzioniWeb();

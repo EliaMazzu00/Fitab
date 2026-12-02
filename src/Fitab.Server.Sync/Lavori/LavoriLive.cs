@@ -71,6 +71,21 @@ public sealed class AggiornatoreLive(FonteFitab fonte, Archivio archivio, TimePr
 
         foreach (var girone in turni.Valore.GroupBy(t => t.Girone))
         {
+            // Abbinamenti ai tavoli ("0-P"): nessun punteggio, ma dicono chi gioca
+            // e dove gia' prima del primo risultato. Servono alla home per
+            // riconoscere "il mio torneo di stasera".
+            if (girone.FirstOrDefault(t => t.Tipo == TipoTurno.Abbinamenti) is { } abbinamenti)
+            {
+                var chiaveAbb = Chiavi.LiveClassifica(id, abbinamenti.Codice, abbinamenti.Girone);
+                var docAbb = await archivio.LeggiGrezzoAsync(chiaveAbb, ct);
+                if (docAbb is null || ora - docAbb.VerificatoIl >= validitaTurniChiusi)
+                {
+                    await fonte.AggiornaAsync(chiaveAbb,
+                        (a, c) => a.GetLiveClassificaAsync(id, abbinamenti.Codice, abbinamenti.Girone, null, c),
+                        Corsia.Veloce, ct);
+                }
+            }
+
             var giocati = girone.InOrdineDiGioco().ToList();
             for (var i = 0; i < giocati.Count; i++)
             {

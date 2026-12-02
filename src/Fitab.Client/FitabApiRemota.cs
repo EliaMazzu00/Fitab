@@ -76,6 +76,10 @@ public sealed class FitabApiRemota(HttpClient http, ServizioAccesso accesso, Opz
         string tessera, string codiceFiscale, int anno, CancellationToken ct = default) =>
         await GetAsync<List<Punteggio>>($"me/punteggi?anno={anno}", ct, personale: true) ?? [];
 
+    /// <summary>Torneo live di oggi in cui gioca l'utente; null se oggi non gioca.</summary>
+    public Task<MiaSerata?> GetMiaSerataAsync(CancellationToken ct = default) =>
+        GetAsync<MiaSerata>("me/live", ct, personale: true);
+
     // --- Live -------------------------------------------------------------------
 
     public async Task<IReadOnlyList<LiveTorneo>> GetLiveTorneiAsync(string? tessera = null, CancellationToken ct = default) =>
@@ -163,7 +167,7 @@ public sealed class FitabApiRemota(HttpClient http, ServizioAccesso accesso, Opz
                 && _copie.TryGetValue(chiaveCopia, out var valida))
                 return System.Text.Json.JsonSerializer.Deserialize<T>(valida.Corpo, OpzioniClient.Json);
 
-            if (risposta.StatusCode == HttpStatusCode.NotFound) return default;
+            if (risposta.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent) return default;
 
             if (risposta.StatusCode == HttpStatusCode.Forbidden && personale)
                 throw new ConsensoRichiestoException();

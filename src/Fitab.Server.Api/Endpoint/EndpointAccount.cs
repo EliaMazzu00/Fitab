@@ -101,6 +101,20 @@ public static class EndpointAccount
             return Risposte.Oggetto(ctx, posizione);
         });
 
+        // Il torneo live di oggi in cui gioca: la home lo mette in cima. Non serve il
+        // consenso, basta la tessera (FITAB marca la coppia solo con quella).
+        me.MapGet("/live", async (
+            ClaimsPrincipal user, HttpContext ctx, IDbContextFactory<FitabDb> fabbrica,
+            RicercaMiaSerata ricerca, CancellationToken ct) =>
+        {
+            var utente = await UtenteAsync(user, fabbrica, ct);
+            if (utente is null) return Results.Unauthorized();
+
+            var serata = await ricerca.CercaAsync(utente, ct);
+            ctx.Response.Headers.CacheControl = "no-store";
+            return serata is null ? Results.NoContent() : Results.Ok(serata);
+        });
+
         me.MapGet("/punteggi", async (
             int? anno, ClaimsPrincipal user, HttpContext ctx, IDbContextFactory<FitabDb> fabbrica,
             FonteFitab fonte, CifraturaDatiPersonali cifratura, TimeProvider tempo, CancellationToken ct) =>

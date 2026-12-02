@@ -144,6 +144,20 @@ public static class LiveTurnoExtensions
     /// <summary>Gironi presenti, in ordine alfabetico.</summary>
     public static IReadOnlyList<string> Gironi(this IEnumerable<LiveTurno> turni) =>
         turni.Select(t => t.Girone).Distinct().OrderBy(g => g, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// Girone da mostrare fra i turni giocati. Se quello scelto esiste vale quello. Se
+    /// non e' stato scelto e il torneo si divide, mescolarli darebbe una classifica che
+    /// non esiste: vale il girone dell'ultimo turno in cui gioca il tesserato,
+    /// altrimenti il primo.
+    /// </summary>
+    public static string GironeDaMostrare(this IReadOnlyList<LiveTurno> giocati, string scelto)
+    {
+        var gironi = giocati.Gironi();
+        if (gironi.Contains(scelto)) return scelto;
+        if (gironi.Count <= 1) return gironi.FirstOrDefault() ?? scelto;
+        return giocati.LastOrDefault(t => t.SonoQui)?.Girone ?? gironi[0];
+    }
 }
 
 /// <summary>Riga della classifica live di un turno: una coppia.</summary>

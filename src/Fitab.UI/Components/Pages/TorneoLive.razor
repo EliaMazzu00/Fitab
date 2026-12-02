@@ -51,26 +51,54 @@
 
 @if (_turniGiocati.Count > 0)
 {
-    <div class="turni">
+    @* Due livelli. Sopra i turni, uno per numero; sotto, quando il campo si divide,
+       i gironi di quel turno. Prima ogni coppia turno+girone era un chip a se'
+       ("6° DA", "6° DB", "6° DC"...): su un regionale a tre gironi diventavano
+       dodici chip indistinguibili, e la Generale mostrava in silenzio un girone
+       solo. *@
+    <div class="turni" role="tablist" aria-label="Turni">
         @* La generale sta per prima ed e' la vista di partenza: durante una serata
            la domanda non e' "come e' andato il 4° turno" ma "a che punto sono". *@
-        <button class="turno turno--generale @(_vistaGenerale ? "attivo" : "")"
-                @onclick="MostraGenerale">
+        <button class="turno turno--generale @(_vistaGenerale ? "attivo" : "")" role="tab"
+                aria-selected="@_vistaGenerale" @onclick="MostraGenerale">
             Generale
         </button>
 
-        @foreach (var turno in _turniGiocati)
+        @foreach (var gruppo in _gruppi)
         {
-            <button class="turno @(!_vistaGenerale && turno.Chiave == _turnoScelto?.Chiave ? "attivo" : "")"
-                    @onclick="@(() => CambiaTurno(turno))">
-                @turno.EtichettaBreve
-                @if (turno.SonoQui)
+            var attivo = !_vistaGenerale && _turnoScelto is not null && gruppo.Contiene(_turnoScelto);
+            <button class="turno @(attivo ? "attivo" : "")" role="tab" aria-selected="@attivo"
+                    @onclick="@(() => CambiaGruppo(gruppo))">
+                @gruppo.Etichetta
+                @if (gruppo.Gironi.Count > 1)
+                {
+                    <span class="turno__gironi">@gruppo.Gironi.Count gironi</span>
+                }
+                @if (gruppo.SonoQui)
                 {
                     <span class="turno__io" title="Stai giocando in questo turno"></span>
                 }
             </button>
         }
     </div>
+
+    @if (GironiVisibili is { Count: > 1 } gironi)
+    {
+        <div class="gironi" role="tablist" aria-label="Gironi">
+            @foreach (var g in gironi)
+            {
+                var attivo = g == GironeMostrato;
+                <button class="girone @(attivo ? "attivo" : "")" role="tab" aria-selected="@attivo"
+                        @onclick="@(() => CambiaGirone(g))">
+                    Girone @g
+                    @if (GironeConMe(g))
+                    {
+                        <span class="girone__io" title="Stai giocando in questo girone"></span>
+                    }
+                </button>
+            }
+        </div>
+    }
 }
 
 <div class="barra-live @(_errore is not null ? "barra-live--errore" : "")">
@@ -351,6 +379,77 @@
     /// </summary>
     private IReadOnlyList<LiveTurno> _turniGiocati = [];
     private LiveTurno? _turnoScelto;
+
+    /// <summary>I turni raggruppati per numero: un chip per gruppo, i gironi sotto.</summary>
+    private IReadOnlyList<GruppoTurno> _gruppi = [];
+
+    /// <summary>
+    /// Girone scelto dall'utente. Resta anche passando da un turno che non si divide
+    /// (i primi, giocati tutti insieme): tornando a un turno diviso si riapre quello.
+    /// </summary>
+    private string? _gironeScelto;
+
+    private sealed record GruppoTurno(TipoTurno Tipo, int Numero, IReadOnlyList<LiveTurno> Gironi)
+    {
+        public string Etichetta => $"{Numero}° {(Tipo == TipoTurno.Mitchell ? "M" : "D")}";
+        public bool SonoQui => Gironi.Any(t => t.SonoQui);
+        public bool Contiene(LiveTurno t) => Gironi.Any(x => x.Chiave == t.Chiave);
+    }
+
+    private void ImpostaTurni(IReadOnlyList<LiveTurno> turni)
+    {
+        _turni = turni;
+        _turniGiocati = turni.InOrdineDiGioco().ToList();
+        _gruppi = _turniGiocati
+            .GroupBy(t => (t.Tipo, t.Numero))
+            .Select(g => new GruppoTurno(g.Key.Tipo, g.Key.Numero,
+                g.OrderBy(t => t.Girone, StringComparer.Ordinal).ToList()))
+            .ToList();
+    }
+
+    /// <summary>Girone della classifica generale mostrata.</summary>
+    private string GironeGenerale => _turniGiocati.GironeDaMostrare(_gironeScelto ?? "");
+
+    /// <summary>Girone evidenziato nella seconda riga.</summary>
+    private string? GironeMostrato => _vistaGenerale ? GironeGenerale : _turnoScelto?.Girone;
+
+    /// <summary>Gironi fra cui scegliere: tutti per la generale, quelli del turno altrimenti.</summary>
+    private IReadOnlyList<string> GironiVisibili => _vistaGenerale
+        ? _turniGiocati.Gironi()
+        : _gruppi.FirstOrDefault(g => _turnoScelto is not null && g.Contiene(_turnoScelto))?.Gironi.Select(t => t.Girone).ToList() ?? [];
+
+    private bool GironeConMe(string girone) => _vistaGenerale
+        ? _turniGiocati.Any(t => t.Girone == girone && t.SonoQui)
+        : _turniGiocati.Any(t => t.Girone == girone && t.SonoQui && t.Numero == _turnoScelto?.Numero && t.Tipo == _turnoScelto?.Tipo);
+
+    private void CambiaGruppo(GruppoTurno gruppo)
+    {
+        var preferito = _gironeScelto ?? GironeGenerale;
+        var turno = gruppo.Gironi.FirstOrDefault(t => t.Girone == preferito)
+                    ?? gruppo.Gironi.FirstOrDefault(t => t.SonoQui)
+                    ?? gruppo.Gironi[0];
+        CambiaTurno(turno);
+    }
+
+    private void CambiaGirone(string girone)
+    {
+        _gironeScelto = girone;
+
+        if (!_vistaGenerale)
+        {
+            var gruppo = _gruppi.FirstOrDefault(g => _turnoScelto is not null && g.Contiene(_turnoScelto));
+            var turno = gruppo?.Gironi.FirstOrDefault(t => t.Girone == girone);
+            if (turno is not null) CambiaTurno(turno);
+            return;
+        }
+
+        // La generale di un altro girone e' un'altra classifica: quella in memoria non vale.
+        var precedente = _pollingGenerale?.Ultima;
+        _generale = precedente is not null && precedente.Girone == girone ? precedente : null;
+        _generaleInCaricamento = _generale is null;
+        _errore = null;
+        AvviaPollingGenerale();
+    }
     private IReadOnlyList<RigaLive> _righe = [];
     private RigaLive? _miaRiga;
 
@@ -449,12 +548,12 @@
 
             var i = salvata.Valore;
             _torneo = i.Torneo;
-            _turni = i.Turni;
-            _turniGiocati = _turni.InOrdineDiGioco().ToList();
+            ImpostaTurni(i.Turni);
             // Il ripiego e' il turno della fotografia, non l'ultimo dell'elenco: con
             // piu' gironi sono turni diversi, e la classifica che stiamo per
             // disegnare appartiene a quello.
-            _turnoScelto = _turniGiocati.FirstOrDefault(t => t.SonoQui) ?? i.Ultimo;
+            _turnoScelto = _turniGiocati.LastOrDefault(t => t.SonoQui) ?? i.Ultimo;
+            _gironeScelto = i.Ultimo.Girone;
 
             _generale = ClassificaGenerale.Calcola(i.Torneo, i.Ultimo, i.Righe, i.Precedenti);
             _ultimoAggiornamento = salvata.AggiornatoIl;
@@ -514,7 +613,7 @@
 
         _polling?.Ferma();
         _pollingGenerale.Intervallo = Cadenza;
-        _pollingGenerale.Configura(_torneo, _turnoScelto?.Girone ?? "", Utente.Tessera);
+        _pollingGenerale.Configura(_torneo, _turniGiocati.Count == 0 ? (_gironeScelto ?? "") : GironeGenerale, Utente.Tessera);
 
         // Con piu' gironi la fotografia parla di uno solo: se non e' quello su cui
         // il polling e' appena stato configurato, Riparti la scarta da se'.
@@ -556,7 +655,7 @@
         // subito, senza schermata vuota mentre arriva il primo giro. Ma solo se
         // parla dello stesso girone: dopo un cambio di girone e' di un'altra
         // competizione e mostrarla sarebbe sbagliato.
-        var girone = _turnoScelto?.Girone ?? "";
+        var girone = GironeGenerale;
         var precedente = _pollingGenerale?.Ultima;
         _generale = precedente is not null && precedente.Girone == girone ? precedente : null;
         _generaleInCaricamento = _generale is null;
@@ -614,12 +713,13 @@
         // successivo porta gia' l'elenco aggiornato.
         if (esito.Turni is { Count: > 0 } turni)
         {
-            _turni = turni;
-            _turniGiocati = turni.InOrdineDiGioco().ToList();
+            ImpostaTurni(turni);
 
-            // Preselezione del turno singolo: quello che sto giocando, altrimenti
-            // l'ultimo concluso. Serve solo alla prima volta, poi decide l'utente.
-            _turnoScelto ??= _turniGiocati.FirstOrDefault(t => t.SonoQui)
+            // Preselezione del turno singolo: l'ultimo che sto giocando, altrimenti
+            // l'ultimo concluso del girone mostrato. Serve solo alla prima volta, poi
+            // decide l'utente.
+            _turnoScelto ??= _turniGiocati.LastOrDefault(t => t.SonoQui)
+                             ?? _turniGiocati.LastOrDefault(t => t.Girone == GironeGenerale)
                              ?? _turniGiocati.LastOrDefault();
         }
 
@@ -655,8 +755,19 @@
     /// <summary>VP guadagnati in un turno, col segno: "+13".</summary>
     private static string Segno(int valore) => valore > 0 ? $"+{valore}" : valore.ToString();
 
+    /// <summary>Ultima selezione portata in vista: si scorre solo quando cambia.</summary>
+    private string? _attivoInVista;
+
     protected override async Task OnAfterRenderAsync(bool primaVolta)
     {
+        var attivo = $"{_vistaGenerale}|{_turnoScelto?.Chiave}|{_gruppi.Count}";
+        if (attivo != _attivoInVista && _gruppi.Count > 0)
+        {
+            _attivoInVista = attivo;
+            try { await JS.InvokeVoidAsync("fitab.mostraAttivo", ".turni .turno.attivo, .gironi .girone.attivo"); }
+            catch (JSDisconnectedException) { }
+        }
+
         if (!primaVolta) return;
 
         // Sospende il polling quando l'app passa in background: non ha senso

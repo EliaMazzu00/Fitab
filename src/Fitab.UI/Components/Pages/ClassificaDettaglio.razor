@@ -23,7 +23,7 @@
     <div class="ricerca">
         <select class="ricerca__input" style="padding-left:var(--sp-3)"
                 @onchange="CambiaCircolo">
-            <option value="">Tutta Italia (più lenta)</option>
+            <option value="">Tutta Italia</option>
             @foreach (var c in _circoli)
             {
                 <option value="@c.Codice" selected="@(c.Codice == Circolo)">@c.Descrizione</option>

@@ -71,13 +71,13 @@
                 <div class="scheda"><div class="scheda__corpo">
                     @if (!string.IsNullOrWhiteSpace(c.DoveGioca))
                     {
-                        <div class="corpo-testo selezionabile">@c.DoveGioca</div>
+                        <div class="corpo-testo selezionabile">@Compatta(c.DoveGioca)</div>
                     }
                     @if (!string.IsNullOrWhiteSpace(c.QuandoGioca))
                     {
                         <div class="corpo-testo selezionabile"
                              style="margin-top:var(--sp-3);color:var(--testo-secondario)">
-                            @c.QuandoGioca
+                            @Compatta(c.QuandoGioca)
                         </div>
                     }
                 </div></div>
@@ -319,6 +319,13 @@
 </div>
 
 @code {
+    /// <summary>
+    /// I testi dei circoli arrivano da FITAB con righe vuote fra una riga e l'altra:
+    /// con pre-wrap diventavano buchi grandi come un paragrafo.
+    /// </summary>
+    private static string Compatta(string? testo) =>
+        System.Text.RegularExpressions.Regex.Replace((testo ?? "").Trim(), @"(\r?\n\s*){2,}", "\n");
+
     /// <summary>Quanti tornei mostrare prima di chiedere "mostra tutti".</summary>
     private const int PrimaInfornata = 8;
 

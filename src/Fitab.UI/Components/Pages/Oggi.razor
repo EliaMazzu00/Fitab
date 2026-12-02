@@ -1,20 +1,18 @@
 @page "/"
 @using Fitab.Core
+@implements IDisposable
+@using Fitab.Client
+@using Fitab.Contracts
 @inject FitabData Dati
 @inject NavigationManager Nav
+@inject SessioneUtente Utente
 
 @* Tab "Oggi": cosa sta succedendo adesso.
    Nell'app attuale il primo tab e' il solo elenco news; qui i tornei in diretta
    vengono prima di tutto, perche' e' l'informazione per cui l'app viene aperta
    durante una serata. *@
 
-<Intestazione Marchio="true">
-    <Azioni>
-        <button aria-label="Area personale" @onclick="@(() => Nav.NavigateTo("profilo"))">
-            <Icona Nome="persona" />
-        </button>
-    </Azioni>
-</Intestazione>
+<Intestazione Marchio="true" />
 
 <div class="contenuto">
 
@@ -24,8 +22,96 @@
     }
     else
     {
+        @* --- Stai giocando: prima di tutto, anche dello stato dei dati --- *@
+        @if (_serata is { } s)
+        {
+            <button class="mia-serata" @onclick="@(() => ApriLive(s.Torneo))">
+                <div class="mia-serata__testa">
+                    <span class="chip chip--live mia-serata__chip">
+                        <span class="chip__pallino"></span> STAI GIOCANDO
+                    </span>
+                    @if (!string.IsNullOrEmpty(s.Girone))
+                    {
+                        <span class="mia-serata__girone">Girone @s.Girone</span>
+                    }
+                </div>
+
+                <div class="mia-serata__titolo">@s.Torneo.Descrizione</div>
+                <div class="mia-serata__circolo">@s.Torneo.Circolo</div>
+
+                <div class="mia-serata__numeri">
+                    @if (!string.IsNullOrEmpty(s.Posizione))
+                    {
+                        <div class="mia-serata__numero">
+                            <span class="mia-serata__valore">@s.Posizione</span>
+                            <span class="mia-serata__etichetta">posizione</span>
+                        </div>
+                    }
+                    @if (s.Tavolo is { } tavolo)
+                    {
+                        <div class="mia-serata__numero">
+                            <span class="mia-serata__valore">@tavolo</span>
+                            <span class="mia-serata__etichetta">tavolo</span>
+                        </div>
+                    }
+                    @if (!s.SoloAbbinamento && s.VP > 0)
+                    {
+                        <div class="mia-serata__numero">
+                            <span class="mia-serata__valore">@s.VP</span>
+                            <span class="mia-serata__etichetta">VP</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="mia-serata__piede">
+                    <span>@(s.SoloAbbinamento ? "Abbinamenti pubblicati, si parte" : $"Dopo il {s.DescrizioneTurno}")</span>
+                    <span class="mia-serata__apri">Classifica <Icona Nome="avanti" Dimensione="16" /></span>
+                </div>
+            </button>
+        }
+
         <StatoDati Stato="_statoPiuVecchio" InCorso="_aggiornamentoInCorso"
                    SuAggiorna="AggiornaTutto" />
+
+        @* --- Per te: posizione e circolo, o l'invito ad accedere --- *@
+        @if (Utente.Autenticato)
+        {
+            <div class="per-te">
+                <button class="per-te__voce" @onclick="@(() => Nav.NavigateTo("classifiche"))">
+                    <span class="per-te__etichetta">La mia posizione</span>
+                    @if (_posizione?.Valore is { Posizione: > 0 } p)
+                    {
+                        <span class="per-te__valore">@(p.Posizione)°</span>
+                        <span class="per-te__nota">@p.Punti punti · @p.Anno</span>
+                    }
+                    else
+                    {
+                        <span class="per-te__valore">—</span>
+                        <span class="per-te__nota">non in classifica</span>
+                    }
+                </button>
+
+                @if (Utente.Attuale?.IdCircolo is > 0 and var idCircolo)
+                {
+                    <button class="per-te__voce" @onclick="@(() => Nav.NavigateTo($"circoli/{idCircolo}"))">
+                        <span class="per-te__etichetta">Il mio circolo</span>
+                        <span class="per-te__nome troncato-2">@(string.IsNullOrWhiteSpace(Utente.Attuale.Associazione) ? "Apri" : Utente.Attuale.Associazione)</span>
+                        <span class="per-te__nota">tornei e classifica</span>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <button class="invito-accesso" @onclick="@(() => Nav.NavigateTo("profilo"))">
+                <Icona Nome="persona" Dimensione="22" />
+                <span class="invito-accesso__testo">
+                    <strong>Accedi con la tua tessera</strong>
+                    <span>Il tuo torneo di stasera in primo piano, la tua posizione e la tua coppia evidenziata.</span>
+                </span>
+                <Icona Nome="avanti" Dimensione="18" />
+            </button>
+        }
 
         @* --- In diretta ora --- *@
         @if (_liveOggi.Count > 0)
@@ -158,7 +244,74 @@
         .OrderBy(s => s!.AggiornatoIl)
         .FirstOrDefault();
 
-    protected override async Task OnInitializedAsync() => await Carica();
+    /// <summary>Torneo di stasera in cui gioca il tesserato, se c'e'.</summary>
+    private MiaSerata? _serata;
+    private Cached<MiaPosizione?>? _posizione;
+
+    /// <summary>
+    /// "Stai giocando" si ricontrolla ogni minuto finche' la home e' aperta: la
+    /// posizione cambia a ogni turno chiuso, e la scheda compare da sola quando
+    /// l'arbitro pubblica gli abbinamenti.
+    /// </summary>
+    private Timer? _timerSerata;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Utente.Cambiata += SuCambioUtente;
+        _ = CaricaPersonaleAsync();
+        _timerSerata = new Timer(_ => _ = InvokeAsync(CaricaSerataAsync), null,
+            TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        await Carica();
+    }
+
+    private void SuCambioUtente() => _ = InvokeAsync(async () =>
+    {
+        _serata = null;
+        _posizione = null;
+        StateHasChanged();
+        await CaricaPersonaleAsync();
+    });
+
+    private async Task CaricaPersonaleAsync()
+    {
+        if (!Utente.Autenticato) return;
+
+        var serata = CaricaSerataAsync();
+        try
+        {
+            _posizione = await Dati.MiaPosizioneAsync(Utente.Tessera!, Utente.CodiceFiscale!,
+                c => InvokeAsync(() => { _posizione = c; StateHasChanged(); }));
+        }
+        catch (Exception)
+        {
+            // La posizione e' un di piu': senza, la scheda mostra un trattino.
+        }
+
+        await serata;
+        StateHasChanged();
+    }
+
+    private async Task CaricaSerataAsync()
+    {
+        if (!Utente.Autenticato || Dati.Api is not FitabApiRemota api) return;
+
+        try
+        {
+            _serata = await api.GetMiaSerataAsync();
+            Ricalcola();
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            // Rete assente o sessione scaduta: resta quello che c'era.
+        }
+    }
+
+    public void Dispose()
+    {
+        Utente.Cambiata -= SuCambioUtente;
+        _timerSerata?.Dispose();
+    }
 
     private async Task Carica(bool forza = false)
     {
@@ -201,7 +354,13 @@
     {
         var oggi = DateOnly.FromDateTime(DateTime.Today);
 
-        _liveOggi = _live?.Valore.Where(t => t.EDiOggi).ToList() ?? [];
+        // Il torneo in cui gioco sta gia' in cima: qui non si ripete. Quelli del mio
+        // circolo vengono prima degli altri.
+        var mioCircolo = Utente.Attuale?.IdCircolo ?? 0;
+        _liveOggi = _live?.Valore
+            .Where(t => t.EDiOggi && t.Codice != _serata?.Torneo.Codice)
+            .OrderByDescending(t => mioCircolo > 0 && t.IdCircolo == mioCircolo)
+            .ToList() ?? [];
 
         _prossimiTornei = _tornei?.Valore
             .Where(t => t.DaData is null || t.DaData >= oggi)
@@ -213,7 +372,7 @@
     private async Task AggiornaTutto()
     {
         _aggiornamentoInCorso = true;
-        await Carica(forza: true);
+        await Task.WhenAll(Carica(forza: true), CaricaSerataAsync());
     }
 
     private void ApriLive(LiveTorneo t) => Nav.NavigateTo($"live/{t.Codice}");

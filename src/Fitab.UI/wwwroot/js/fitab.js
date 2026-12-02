@@ -61,3 +61,14 @@ window.fitab.svuotaArchivio = function (prefisso) {
         .filter(function (k) { return k.indexOf(prefisso) === 0; })
         .forEach(function (k) { localStorage.removeItem(k); });
 };
+
+// Porta in vista l'elemento attivo di una striscia orizzontale (turni, gironi):
+// su un telefono stretto il turno scelto puo' stare fuori schermo a destra.
+window.fitab.mostraAttivo = function (selettore) {
+    document.querySelectorAll(selettore).forEach(function (e) {
+        const striscia = e.parentElement;
+        if (!striscia) return;
+        const sinistra = e.offsetLeft - (striscia.clientWidth - e.offsetWidth) / 2;
+        striscia.scrollTo({ left: Math.max(0, sinistra), behavior: 'smooth' });
+    });
+};

@@ -189,6 +189,35 @@ a { color: var(--primario); text-decoration: none; }
 .barra-tab__voce.attiva { color: var(--primario); }
 .barra-tab__voce:active { background: var(--superficie-alt); }
 
+/* Cinque voci su 320px: l'etichetta non deve mai andare a capo ne' toccare la vicina. */
+.barra-tab__voce span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Iniziali del tesserato al posto dell'omino, quando ha fatto l'accesso. */
+.barra-tab__avatar {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--superficie-alt);
+    border: 1.5px solid currentColor;
+    font-size: 11px;
+    font-weight: var(--peso-forte);
+    letter-spacing: .02em;
+    line-height: 1;
+}
+
+.barra-tab__voce.attiva .barra-tab__avatar {
+    background: var(--primario);
+    border-color: var(--primario);
+    color: var(--su-primario);
+}
+
 /* -------------------------------------------------------------------- Schede */
 
 .scheda {
@@ -235,6 +264,16 @@ a { color: var(--primario); text-decoration: none; }
 /* ------------------------------------------------------------------- Sezioni */
 
 .sezione + .sezione { margin-top: var(--sp-5); }
+
+/* Spazio fra i blocchi della colonna, qualunque essi siano. Prima esisteva solo
+   fra elementi uguali (sezione+sezione, scheda+scheda): una scheda seguita da
+   una sezione, o lo stato dei dati seguito da una scheda, restavano attaccati.
+   I margini verticali collassano, quindi chi ne ha gia' uno piu' grande lo tiene. */
+.contenuto > * + * { margin-top: var(--sp-4); }
+.contenuto > * + .sezione { margin-top: var(--sp-5); }
+/* Lo stato dei dati ha gia' il suo respiro sotto. */
+.contenuto > .stato-dati + * { margin-top: 0; }
+.sezione > .sezione__testata + * { margin-top: 0; }
 
 .sezione__testata {
     display: flex;
@@ -503,6 +542,254 @@ a { color: var(--primario); text-decoration: none; }
 }
 
 .turno.attivo .turno__io { background: var(--su-primario); }
+
+/* "3 gironi" sotto il numero del turno: avvisa che dentro ci sono piu' schede. */
+.turno__gironi {
+    display: block;
+    margin-top: -2px;
+    font-size: 10px;
+    font-weight: var(--peso-medio);
+    line-height: 1;
+    opacity: .8;
+}
+
+/* Seconda riga: i gironi del turno scelto (o della generale). Controllo a
+   segmenti, visivamente "dentro" la riga dei turni, non un'altra barra. */
+.gironi {
+    display: flex;
+    gap: var(--sp-1);
+    margin: 0;
+    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+    background: var(--superficie);
+    border-bottom: 1px solid var(--bordo);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.gironi::-webkit-scrollbar { display: none; }
+
+.girone {
+    position: relative;
+    flex: 1 0 auto;
+    min-width: 88px;
+    min-height: 38px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--bordo-forte);
+    border-radius: var(--raggio-sm, 8px);
+    background: transparent;
+    color: var(--testo-secondario);
+    font-family: inherit;
+    font-size: var(--testo-sm);
+    font-weight: var(--peso-medio);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.girone.attivo {
+    background: var(--primario-tenue, var(--superficie-alt));
+    border-color: var(--primario);
+    color: var(--primario);
+    font-weight: var(--peso-forte);
+}
+
+.girone__io {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 6px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--rosso);
+}
+
+/* ============================================================ Home: per te */
+
+/* "Stai giocando": la scheda piu' importante della home quando c'e'. Colore
+   pieno del marchio, numeri grandi, tutta toccabile. */
+.mia-serata {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--sp-5);
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
+    border: 0;
+    border-radius: var(--raggio);
+    /* Colori fissi del marchio: nel tema scuro il blu si schiarisce e il testo
+       bianco non si leggerebbe piu'. */
+    background: linear-gradient(135deg, #003f7a 0%, #0055a3 100%);
+    color: #fff;
+    font-family: inherit;
+    text-align: left;
+    box-shadow: var(--ombra);
+    cursor: pointer;
+}
+
+.mia-serata__testa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.mia-serata__chip {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+}
+
+.mia-serata__girone {
+    padding: 2px var(--sp-2);
+    border-radius: var(--raggio-pill);
+    border: 1px solid rgba(255, 255, 255, .5);
+    font-size: var(--testo-xs);
+    font-weight: var(--peso-forte);
+}
+
+.mia-serata__titolo {
+    margin-top: var(--sp-3);
+    font-family: var(--font-titoli);
+    font-size: var(--testo-lg);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.mia-serata__circolo {
+    margin-top: 2px;
+    font-size: var(--testo-sm);
+    opacity: .85;
+}
+
+.mia-serata__numeri {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-5);
+    margin-top: var(--sp-4);
+}
+
+.mia-serata__numero {
+    display: flex;
+    flex-direction: column;
+    min-width: 56px;
+}
+
+.mia-serata__valore {
+    font-size: 28px;
+    font-weight: var(--peso-forte);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.mia-serata__etichetta {
+    font-size: var(--testo-xs);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    opacity: .8;
+}
+
+.mia-serata__piede {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+    padding-top: var(--sp-3);
+    border-top: 1px solid rgba(255, 255, 255, .2);
+    font-size: var(--testo-sm);
+}
+
+.mia-serata__apri {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: var(--peso-forte);
+}
+
+/* Posizione e circolo: due riquadri affiancati, a capo sotto i 320px. */
+.per-te {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+}
+
+.per-te__voce {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 0;
+    border-radius: var(--raggio);
+    background: var(--superficie);
+    box-shadow: var(--ombra);
+    color: var(--testo);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.per-te__etichetta {
+    font-size: var(--testo-xs);
+    color: var(--testo-secondario);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.per-te__valore {
+    font-size: var(--testo-2xl);
+    font-weight: var(--peso-forte);
+    line-height: 1.15;
+    color: var(--primario);
+}
+
+.per-te__nome {
+    font-weight: var(--peso-forte);
+    line-height: 1.3;
+    max-width: 100%;
+}
+
+.per-te__nota {
+    font-size: var(--testo-xs);
+    color: var(--testo-tenue);
+}
+
+.invito-accesso {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    width: 100%;
+    margin-bottom: var(--sp-5);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px dashed var(--bordo-forte);
+    border-radius: var(--raggio);
+    background: transparent;
+    color: var(--primario);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.invito-accesso__testo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.invito-accesso__testo strong { color: var(--testo); }
+
+.invito-accesso__testo span {
+    font-size: var(--testo-xs);
+    color: var(--testo-secondario);
+}
+
+/* FocusOnNavigate mette il focus sul titolo a ogni cambio pagina (serve ai
+   lettori di schermo): il contorno pero' compariva come un riquadro giallo
+   attorno al titolo appena si toccava lo schermo. Resta per la tastiera. */
+h1:focus { outline: none; }
+h1:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
 
 /* --- Testata del torneo --- */
 
@@ -1305,9 +1592,20 @@ a { color: var(--primario); text-decoration: none; }
         padding-top: var(--sp-5);
     }
 
+    /* Le fasce del live (testata, turni, gironi, stato) stanno fuori dal contenuto
+       scorrevole: senza questo restavano attaccate alla barra laterale mentre la
+       classifica sotto era centrata. */
+    .testata-live, .turni, .gironi, .barra-live {
+        padding-inline: max(var(--sp-6), calc((100% - 960px) / 2));
+    }
+
+    /* Sul desktop i gironi non si stirano su tutta la riga. */
+    .girone { flex: 0 0 auto; min-width: 120px; }
+
     .intestazione__logo { max-width: 360px; }
 }
 
 @media (min-width: 1400px) {
     .contenuto { padding-inline: max(var(--sp-6), calc((100% - 1120px) / 2)); }
+    .testata-live, .turni, .gironi, .barra-live { padding-inline: max(var(--sp-6), calc((100% - 1120px) / 2)); }
 }
