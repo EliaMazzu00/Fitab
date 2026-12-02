@@ -55,6 +55,32 @@ Remove-Item -Recurse -Force $webTmp
 # In produzione non deve esistere la configurazione di sviluppo: punterebbe a localhost.
 Get-ChildItem (Join-Path $uscita 'web') -Filter 'appsettings.Development.json*' | Remove-Item -Force
 
+# CSS e JS dell'interfaccia hanno un nome fisso: index.html li richiama con
+# ?v=<rilascio>, cosi' dopo un aggiornamento nessuna cache (Cloudflare, browser)
+# puo' servire quelli vecchi. Le copie compresse di index.html vanno tolte, o IIS
+# potrebbe servire quelle col segnaposto.
+$versione = Get-Date -Format 'yyyyMMddHHmm'
+$indice = Join-Path $uscita 'web\index.html'
+(Get-Content $indice -Raw -Encoding utf8).Replace('__VERSIONE__', $versione) |
+    Set-Content $indice -Encoding utf8 -NoNewline
+
+# Il service worker scarica ogni file con il suo hash (integrity): index.html e'
+# appena cambiato, quindi il manifesto va allineato, o l'aggiornamento della PWA
+# fallirebbe. Cambia anche la versione, cosi' il browser installa il worker nuovo.
+$hash = 'sha256-' + [Convert]::ToBase64String(
+    [Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($indice)))
+$manifesto = Join-Path $uscita 'web\service-worker-assets.js'
+$testo = Get-Content $manifesto -Raw -Encoding utf8
+$testo = [regex]::Replace($testo, '"hash": "sha256-[^"]+",(\s*)"url": "index.html"', ('"hash": "' + $hash + '",$1"url": "index.html"'))
+$testo = [regex]::Replace($testo, '"version": "[^"]+"', ('"version": "' + $versione + '"'))
+Set-Content $manifesto $testo -Encoding utf8 -NoNewline
+
+# Le copie precompresse dei due file sono ormai vecchie. Where-Object e non
+# -Filter: per Windows 'index.html.*' comprende anche index.html.
+Get-ChildItem (Join-Path $uscita 'web') |
+    Where-Object { $_.Name -in 'index.html.gz', 'index.html.br', 'service-worker-assets.js.gz', 'service-worker-assets.js.br' } |
+    Remove-Item -Force
+
 Write-Host '5/5 Script del database' -ForegroundColor Cyan
 Push-Location $radice
 try {
