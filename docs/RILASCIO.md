@@ -3,57 +3,63 @@
 Il pacchetto si prepara su un PC di sviluppo, poi si installa dalla rete di
 Vicenza: srv-db e srv-web non sono raggiungibili da fuori.
 
-## 0. Una volta sola: rete, DNS e certificati
+## 0. Una volta sola: Cloudflare Tunnel, certificati, database
 
-### DNS (Cloudflare o Aruba, dove sta la zona `mazzuchelli.it`)
+La zona `mazzuchelli.it` sta su Cloudflare. Gli altri siti su srv-web passano
+già dal **Cloudflare Tunnel `srv-web`**, e Fitab segue la stessa strada. Quindi:
+- niente record A;
+- niente NAT sul router di Vicenza;
+- l'IP di Vicenza non compare da nessuna parte.
 
-| Nome | Tipo | Valore |
+### Hostname pubblici del tunnel
+Si configurano in *Zero Trust → Networks → Tunnels → srv-web → Public Hostname →
+Add*. Cloudflare crea da solo il record DNS (tipo "Tunnel", nuvola arancione).
+
+| Hostname | Service | Additional settings → TLS |
 |---|---|---|
-| `fitab.api` | A | IP pubblico di Vicenza |
-| `fitab` | A | IP pubblico di Vicenza |
+| `fitab.mazzuchelli.it` | `https://localhost:443` | Origin Server Name = `fitab.mazzuchelli.it` |
+| `fitab.api.mazzuchelli.it` | `https://localhost:443` | Origin Server Name = `fitab.api.mazzuchelli.it` |
 
-**Se la zona sta su Cloudflare**, i due record possono essere "proxied" (nuvola
-arancione):
-- *SSL/TLS → Overview*: modalità **Full (strict)**;
-- *SSL/TLS → Edge Certificates*: **Always Use HTTPS** attivo, **Minimum TLS 1.2**;
-- *Network*: **WebSockets** attivo (serve al live in tempo reale; è attivo di
-  default);
-- *Caching*: nessuna regola sull'API. Cloudflare non mette in cache il JSON, e va
-  bene così.
+In *Additional settings → HTTP Settings* imposta **HTTP Host Header** uguale
+all'hostname. IIS sceglie il sito in base al nome, e i binding usano SNI.
 
-L'API riconosce gli IP di Cloudflare e legge il vero IP del client da
-`CF-Connecting-IP`, quindi i limiti di frequenza restano per utente e non per
-Cloudflare.
+Il tunnel trasporta anche i WebSocket del live, senza bisogno di altre
+impostazioni.
 
 > **Attenzione al secondo livello.** Il certificato gratuito di Cloudflare
 > (Universal SSL) copre `mazzuchelli.it` e `*.mazzuchelli.it`, non
-> `fitab.api.mazzuchelli.it`. Con la nuvola arancione su quel nome il browser
-> riceve un errore TLS. Le strade possibili sono tre:
-> - **Advanced Certificate Manager** di Cloudflare (a pagamento), che aggiunge il
->   nome `fitab.api.mazzuchelli.it`;
-> - **`fitab.api` in "DNS only"** (nuvola grigia), con un certificato Let's
->   Encrypt su srv-web. In questo caso l'IP di Vicenza resta visibile;
+> `fitab.api.mazzuchelli.it`, e vale anche con il tunnel. Le strade possibili sono
+> due:
 > - rinominare l'API in **`fitab-api.mazzuchelli.it`**, che il certificato
->   gratuito copre. Bisogna cambiare il dominio in app, sito e configurazione.
+>   gratuito copre (bisogna cambiare il dominio in app, sito e configurazione);
+> - **Advanced Certificate Manager** di Cloudflare (a pagamento), che aggiunge il
+>   nome `fitab.api.mazzuchelli.it`.
 
-**Se la zona sta su Aruba**, bastano i due record A: niente proxy.
+Impostazioni della zona:
+- *SSL/TLS → Edge Certificates*: **Always Use HTTPS** attivo, **Minimum TLS 1.2**;
+- *Caching*: nessuna regola sull'API. Cloudflare non mette in cache il JSON.
 
-### Router/firewall di Vicenza
-- NAT della **porta 443** (TCP) dall'IP pubblico verso **srv-web**.
-- La porta 80 serve solo se il certificato si rinnova con Let's Encrypt in HTTP-01.
-- **srv-db non va esposto.** La 1433 deve essere aperta solo da srv-web.
+**IP dei client.** `cloudflared` chiama IIS da `127.0.0.1`. L'API considera
+fidato il loopback e legge il vero IP da `CF-Connecting-IP`, così i limiti di
+frequenza restano per utente. Una richiesta arrivata da Cloudflare non è mai
+"interna": `/health/ready` resta chiuso da Internet.
+
+Se `cloudflared` gira su un'altra macchina e non su srv-web, aggiungi il suo IP a
+`Rete:ProxyFidati` in `appsettings.Production.json`.
 
 ### Certificato HTTPS su srv-web
-Un certificato wildcard `*.mazzuchelli.it` **non copre** `fitab.api.mazzuchelli.it`,
-perché ha due livelli. Le strade possibili sono tre:
-- **Cloudflare Origin Certificate** (se si usa il proxy): da *SSL/TLS → Origin
-  Server* si genera un certificato per `fitab.mazzuchelli.it` e
-  `fitab.api.mazzuchelli.it`, valido 15 anni. Si importa in *LocalMachine\My*.
-- **Let's Encrypt con win-acme**, un solo certificato con i due nomi e rinnovo
-  automatico.
-- Un certificato commerciale con i due nomi (SAN).
+Il tratto tra `cloudflared` e IIS resta in HTTPS. Basta un **Cloudflare Origin
+Certificate**:
+- si genera da *SSL/TLS → Origin Server* con i due nomi, dura 15 anni;
+- si importa in *LocalMachine\My* come `.pfx` con la chiave privata;
+- `cloudflared` lo riconosce senza altre impostazioni.
 
-Annotare l'**impronta** (thumbprint): serve a `Installa-Server.ps1`.
+Annotare l'**impronta** (thumbprint): serve a `Installa-Server.ps1`. Per
+entrambi i siti si usa la stessa.
+
+### Rete di Vicenza
+- **srv-db non va esposto.** La 1433 deve essere aperta solo da srv-web.
+- Nessuna porta da aprire verso Internet: il tunnel esce, non entra.
 
 ### srv-db
 - SQL Express in **modalità di autenticazione mista** (SSMS → Proprietà server →

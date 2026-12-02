@@ -114,6 +114,18 @@ public class ReteTest
         var reti = Rete.Reti(["173.245.48.0/20", "2606:4700::/32"]);
         Assert.Equal(atteso, Rete.In(IPAddress.Parse(ip), reti));
     }
+
+    // Tunnel: cloudflared chiama IIS da 127.0.0.1.
+    [Theory]
+    [InlineData("127.0.0.1", "93.40.1.2", true, "93.40.1.2")]       // dal Tunnel: vale l'IP del client
+    [InlineData("127.0.0.1", "", false, "127.0.0.1")]              // chiamata locale vera
+    [InlineData("127.0.0.1", "", true, "255.255.255.255")]         // da Cloudflare ma senza IP: mai locale
+    [InlineData("8.8.8.8", "10.0.0.1", false, "8.8.8.8")]          // header falso da fuori: ignorato
+    public void IpClientDietroIlTunnel(string remoto, string header, bool daCloudflare, string atteso)
+    {
+        var reti = Rete.Reti(["127.0.0.0/8", "::1/128", "173.245.48.0/20"]);
+        Assert.Equal(IPAddress.Parse(atteso), Rete.IpClient(IPAddress.Parse(remoto), header, daCloudflare, reti));
+    }
 }
 
 public class PianificazioneTest

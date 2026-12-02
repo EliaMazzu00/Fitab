@@ -166,10 +166,13 @@ api.MapEndpointAccount();
 app.MapHub<HubLiveFitab>(Percorsi.HubLive);
 
 // Salute: "live" a tutti (serve al bilanciatore/monitor), "ready" solo dalla rete interna.
+// Con il Tunnel le richieste da Internet arrivano da 127.0.0.1: chi e' passato da
+// Cloudflare non e' mai "interno", qualunque IP abbia.
 var retiInterne = Rete.Reti(opzioniRete.RetiInterne);
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready").AddEndpointFilter(async (ctx, next) =>
-    Rete.In(ctx.HttpContext.Connection.RemoteIpAddress, retiInterne) ? await next(ctx) : Results.NotFound());
+    !Rete.DaCloudflare(ctx.HttpContext.Request)
+    && Rete.In(ctx.HttpContext.Connection.RemoteIpAddress, retiInterne) ? await next(ctx) : Results.NotFound());
 
 if (app.Environment.IsDevelopment())
 {

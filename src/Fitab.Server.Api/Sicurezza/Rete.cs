@@ -28,17 +28,31 @@ public static class Rete
         return reti.Any(r => r.Contains(ip));
     }
 
+    /// <summary>
+    /// IP del client reale. Se il mittente e' un proxy fidato (Cloudflare, oppure
+    /// cloudflared sulla stessa macchina con il Tunnel) vale <c>CF-Connecting-IP</c>.
+    /// Una richiesta passata da Cloudflare senza un IP leggibile diventa
+    /// <see cref="IPAddress.None"/>: non deve sembrare locale.
+    /// </summary>
+    public static IPAddress? IpClient(IPAddress? remoto, string? cfConnectingIp, bool daCloudflare, IReadOnlyList<IPNetwork> proxy)
+    {
+        if (proxy.Count == 0 || !In(remoto, proxy)) return remoto;
+        if (IPAddress.TryParse(cfConnectingIp, out var reale)) return reale;
+        return daCloudflare ? IPAddress.None : remoto;
+    }
+
+    /// <summary>Vero se la richiesta e' passata da Cloudflare (ogni richiesta che lo attraversa ha <c>CF-Ray</c>).</summary>
+    public static bool DaCloudflare(HttpRequest r) =>
+        r.Headers.ContainsKey("CF-Ray") || r.Headers.ContainsKey("CF-Connecting-IP");
+
     /// <summary>Sostituisce l'IP remoto con quello del client reale, se il mittente e' un proxy fidato.</summary>
     public static IApplicationBuilder UseIpReale(this IApplicationBuilder app, OpzioniRete opzioni)
     {
         var proxy = Reti(opzioni.ProxyFidati);
         return app.Use(async (ctx, next) =>
         {
-            if (proxy.Count > 0 && In(ctx.Connection.RemoteIpAddress, proxy)
-                && IPAddress.TryParse(ctx.Request.Headers["CF-Connecting-IP"].ToString(), out var reale))
-            {
-                ctx.Connection.RemoteIpAddress = reale;
-            }
+            ctx.Connection.RemoteIpAddress = IpClient(ctx.Connection.RemoteIpAddress,
+                ctx.Request.Headers["CF-Connecting-IP"].ToString(), DaCloudflare(ctx.Request), proxy);
 
             await next();
         });
