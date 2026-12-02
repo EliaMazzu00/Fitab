@@ -25,6 +25,17 @@ L'API riconosce gli IP di Cloudflare e legge il vero IP del client da
 `CF-Connecting-IP`, quindi i limiti di frequenza restano per utente e non per
 Cloudflare.
 
+> **Attenzione al secondo livello.** Il certificato gratuito di Cloudflare
+> (Universal SSL) copre `mazzuchelli.it` e `*.mazzuchelli.it`, non
+> `fitab.api.mazzuchelli.it`. Con la nuvola arancione su quel nome il browser
+> riceve un errore TLS. Le strade possibili sono tre:
+> - **Advanced Certificate Manager** di Cloudflare (a pagamento), che aggiunge il
+>   nome `fitab.api.mazzuchelli.it`;
+> - **`fitab.api` in "DNS only"** (nuvola grigia), con un certificato Let's
+>   Encrypt su srv-web. In questo caso l'IP di Vicenza resta visibile;
+> - rinominare l'API in **`fitab-api.mazzuchelli.it`**, che il certificato
+>   gratuito copre. Bisogna cambiare il dominio in app, sito e configurazione.
+
 **Se la zona sta su Aruba**, bastano i due record A: niente proxy.
 
 ### Router/firewall di Vicenza
